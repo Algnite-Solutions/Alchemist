@@ -1,0 +1,6 @@
+{
+  "name": "alchemist-skills",
+  "version": "1.0.0",
+  "description": "PaperIgnition search + PaddleOCR document parsing skills",
+  "author": { "name": "AIgniteLabs" }
+}

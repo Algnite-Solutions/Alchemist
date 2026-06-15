@@ -2,10 +2,10 @@
 """Parse PDF or image documents via PaddleOCR API.
 
 Usage:
-    python3 parse_document.py /path/to/file.pdf
-    python3 parse_document.py /path/to/file.pdf --format json
-    python3 parse_document.py /path/to/file.pdf --download-images
-    python3 parse_document.py /path/to/file.pdf --max-pages 10
+    paddleocr-parse /path/to/file.pdf
+    paddleocr-parse /path/to/file.pdf --format json
+    paddleocr-parse /path/to/file.pdf --download-images
+    paddleocr-parse /path/to/file.pdf --max-pages 10
 """
 
 from __future__ import annotations
@@ -16,9 +16,7 @@ import shutil
 import sys
 from pathlib import Path
 
-# Allow importing lib from same directory
-sys.path.insert(0, str(Path(__file__).parent))
-from lib import (
+from .lib import (
     call_api,
     compress_pdf,
     copy_to_temp,

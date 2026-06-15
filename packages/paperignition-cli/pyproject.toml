@@ -1,0 +1,19 @@
+[project]
+name = "paperignition-cli"
+version = "1.0.0"
+description = "PaperIgnition agent CLI — search papers and read digests via API key"
+requires-python = ">=3.10"
+dependencies = ["httpx>=0.24"]
+
+[project.optional-dependencies]
+dev = ["ruff"]
+
+[project.scripts]
+paperignition = "paperignition_cli.cli:main"
+
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]

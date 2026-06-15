@@ -10,22 +10,25 @@ Parse PDF and image files using Baidu's PaddleOCR API. Outputs structured Markdo
 
 ## Prerequisites
 
-1. **Environment variables** — set one of each pair:
+1. Install the `paddleocr-parse` CLI from this repo:
+   - **Recommended**: `pipx install --editable packages/paddleocr-parser`
+   - **Alternative**: `pip install -e packages/paddleocr-parser` inside a venv
+   - Verify: `paddleocr-parse --help`
+2. **Environment variables** — set one of each pair:
    - `PADDLEOCR_API_URL` or `BAIDU_OCR_URL` — API endpoint URL
    - `PADDLEOCR_ACCESS_TOKEN` or `BAIDU_OCR_TOKEN` — API access token
-2. **Python packages** — `requests`, `PyMuPDF` (already in project deps)
 
 ## QPS Limits
 
-PaddleOCR free tier has rate limits. Avoid parallel requests — serialize calls when processing multiple files. The script includes retry with exponential backoff for transient errors.
+PaddleOCR free tier has rate limits. Avoid parallel requests — serialize calls when processing multiple files. The CLI includes retry with exponential backoff for transient errors.
 
 ## Commands
 
 ### Parse a document
 
 ```bash
-python3 scripts/parse_document.py /path/to/file.pdf
-python3 scripts/parse_document.py /path/to/invoice.jpg
+paddleocr-parse /path/to/file.pdf
+paddleocr-parse /path/to/invoice.jpg
 ```
 
 ### Parse with image download
@@ -33,19 +36,19 @@ python3 scripts/parse_document.py /path/to/invoice.jpg
 Downloads embedded images and replaces temporary URLs with local paths in the Markdown output:
 
 ```bash
-python3 scripts/parse_document.py /path/to/file.pdf --download-images --image-dir /tmp/output
+paddleocr-parse /path/to/file.pdf --download-images --image-dir /tmp/output
 ```
 
 ### JSON output
 
 ```bash
-python3 scripts/parse_document.py /path/to/file.pdf --format json
+paddleocr-parse /path/to/file.pdf --format json
 ```
 
 ### Limit pages (only when needed)
 
 ```bash
-python3 scripts/parse_document.py /path/to/file.pdf --max-pages 10
+paddleocr-parse /path/to/file.pdf --max-pages 10
 ```
 
 **Note**: No page limit by default. Only use `--max-pages` for oversized documents. A stderr warning is printed when pages are trimmed.
@@ -53,13 +56,13 @@ python3 scripts/parse_document.py /path/to/file.pdf --max-pages 10
 ### Save to file
 
 ```bash
-python3 scripts/parse_document.py /path/to/file.pdf --output /tmp/result.md
+paddleocr-parse /path/to/file.pdf --output /tmp/result.md
 ```
 
 ### Verify setup
 
 ```bash
-python3 scripts/smoke_test.py
+python packages/paddleocr-parser/tests/smoke_test.py
 ```
 
 ## Output

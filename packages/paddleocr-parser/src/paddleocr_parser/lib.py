@@ -1,8 +1,6 @@
-#!/usr/bin/env python3
-"""Shared library for paddleocr-doc-parsing skill.
+"""Shared library for the PaddleOCR parser CLI.
 
-Self-contained — no imports from core/ or backend/.
-Uses requests (project-wide) and PyMuPDF / Pillow (optional, for PDF pre-processing).
+Self-contained — uses requests, PyMuPDF (fitz), and Pillow (optional, for PDF compression fallback).
 """
 
 from __future__ import annotations
@@ -80,10 +78,7 @@ def copy_to_temp(path: str | Path) -> Path:
 
 
 def trim_pdf(path: str | Path, max_pages: int | None = None) -> None:
-    """Trim PDF to *max_pages* if set. Modifies file in-place.
-
-    Ported from core/arxiv/pdf_extractor.py:PDFExtractorBase._trim_pdf_pages (lines 81-102).
-    """
+    """Trim PDF to *max_pages* if set. Modifies file in-place."""
     if max_pages is None:
         return
 
@@ -112,8 +107,6 @@ def compress_pdf(path: str | Path, max_size_mb: float = 4.5) -> None:
     Two-tier approach:
     1. PyMuPDF image quality reduction (fast, works for text-based PDFs).
     2. Pillow fallback: re-render pages at reduced quality (for scanned PDFs).
-
-    Ported from core/arxiv/downloader.py:compress_pdf (lines 162-276).
     """
     file_path = Path(path)
     if file_path.stat().st_size <= max_size_mb * 1024 * 1024:
@@ -125,7 +118,6 @@ def compress_pdf(path: str | Path, max_size_mb: float = 4.5) -> None:
 
     import fitz
 
-    # --- Tier 1: PyMuPDF quality reduction ---
     try:
         from PIL import Image
 
@@ -175,7 +167,7 @@ def compress_pdf(path: str | Path, max_size_mb: float = 4.5) -> None:
             best_buf = out_buf.getvalue()
         quality -= 10
 
-    # --- Tier 2: Pillow page re-render fallback ---
+    # Tier 2: Pillow page re-render fallback
     if pillow_available and best_buf is not None and len(best_buf) > max_bytes:
         try:
             doc = fitz.open(str(file_path))
@@ -212,7 +204,6 @@ def compress_pdf(path: str | Path, max_size_mb: float = 4.5) -> None:
         except Exception as e:
             print(f"Pillow re-render fallback failed: {e}", file=sys.stderr)
 
-    # Best effort — save whatever we achieved
     if best_buf is not None:
         tmp_path.write_bytes(best_buf)
         tmp_path.replace(file_path)
@@ -228,7 +219,6 @@ def compress_pdf(path: str | Path, max_size_mb: float = 4.5) -> None:
 # API
 # ---------------------------------------------------------------------------
 
-# Retry delays (seconds) per attempt index: [0]=immediate, [1]=~2s, [2]=~8s
 _RETRY_BASE_DELAYS = [0, 2, 8]
 _MAX_RETRIES = 3
 
@@ -287,7 +277,6 @@ def call_api(
                 time.sleep(delay)
                 continue
 
-            # 4xx (non-429): don't retry
             resp.raise_for_status()
 
         except requests.exceptions.Timeout as e:
