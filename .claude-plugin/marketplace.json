@@ -1,0 +1,20 @@
+{
+  "name": "alchemist-skills",
+  "owner": { "name": "AIgniteLabs" },
+  "plugins": [
+    {
+      "name": "paperignition",
+      "source": "./.claude/skills/paperignition",
+      "description": "Search PaperIgnition for similar papers and read daily digest",
+      "version": "1.0.0",
+      "skills": [{ "name": "paperignition", "path": ".claude/skills/paperignition" }]
+    },
+    {
+      "name": "paddleocr-doc-parsing",
+      "source": "./.claude/skills/paddleocr-doc-parsing",
+      "description": "Parse PDFs/images via PaddleOCR to structured Markdown",
+      "version": "1.0.0",
+      "skills": [{ "name": "paddleocr-doc-parsing", "path": ".claude/skills/paddleocr-doc-parsing" }]
+    }
+  ]
+}

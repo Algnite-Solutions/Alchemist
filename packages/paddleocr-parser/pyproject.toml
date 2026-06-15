@@ -1,0 +1,20 @@
+[project]
+name = "paddleocr-parser"
+version = "1.0.0"
+description = "CLI for parsing PDFs/images via Baidu PaddleOCR API"
+requires-python = ">=3.10"
+dependencies = [
+    "requests>=2.31",
+    "PyMuPDF>=1.23",
+    "Pillow>=10.0",
+]
+
+[project.scripts]
+paddleocr-parse = "paddleocr_parser.cli:main"
+
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]

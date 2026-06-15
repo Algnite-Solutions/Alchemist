@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""End-to-end smoke test for paddleocr-doc-parsing skill.
+"""End-to-end smoke test for paddleocr-parser.
 
 Verifies env vars, API connectivity, and response structure using a real tiny PDF.
 """
@@ -9,8 +9,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent))
-from lib import call_api, get_config, load_file_as_base64
+from paddleocr_parser.lib import call_api, get_config, load_file_as_base64
 
 
 def main() -> None:

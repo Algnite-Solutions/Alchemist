@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
+build/
+dist/
+.venv/
+venv/
+.python-version
+
+# Editable install metadata (PEP 660)
+*.egg-link
+
+# macOS
+.DS_Store
+
+# Claude Code local settings (per-user; contains secrets)
+.claude/settings.local.json
