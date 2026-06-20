@@ -33,8 +33,8 @@ export PI_BASE_URL=https://www.paperignition.com
 
 | Command | Purpose |
 |---|---|
-| `search <query>` | Semantic vector search |
-| `search-bm25 <query>` | BM25 keyword search |
+| `search <query>` | Semantic vector search (supports `--since` / `--until`) |
+| `search-bm25 <query>` | BM25 keyword search (supports `--since` / `--until`) |
 | `metadata <doc_id>` | Paper metadata |
 | `content <paper_id>` | LLM-generated blog summary |
 | `full-text <doc_id>` | OCR full text from `text_chunks` |
@@ -42,6 +42,18 @@ export PI_BASE_URL=https://www.paperignition.com
 | `digest-blog <paper_id> <username>` | Personalized blog for a paper |
 
 `--pretty` indents JSON output for display; default emits compact JSON to stdout.
+
+### Date filtering
+
+`search` and `search-bm25` accept `--since YYYY-MM-DD` and `--until YYYY-MM-DD` to scope results to papers published in a date window (based on the arxiv `published_date`). Either bound can be omitted.
+
+```bash
+# Papers published June 10–15, 2026
+paperignition --pretty search "RLHF" --since 2026-06-10 --until 2026-06-15 --top-k 5
+
+# Papers published from June 1 onwards (no upper bound)
+paperignition --pretty search-bm25 "GRPO" --since 2026-06-01 --top-k 5
+```
 
 ## Exit codes
 

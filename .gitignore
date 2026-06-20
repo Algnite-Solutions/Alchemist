@@ -17,3 +17,7 @@ venv/
 
 # Claude Code local settings (per-user; contains secrets)
 .claude/settings.local.json
+
+# PaperIgnition agent runtime artifacts (per-user profile + cursor state)
+**/profile.local.md
+**/state.local.json
