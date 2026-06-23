@@ -24,11 +24,15 @@ def main():
     sv.add_argument("query")
     sv.add_argument("--top-k", type=int, default=10)
     sv.add_argument("--cutoff", type=float, default=0.1)
+    sv.add_argument("--since", help="Only papers published on/after this date (YYYY-MM-DD)")
+    sv.add_argument("--until", help="Only papers published on/before this date (YYYY-MM-DD)")
 
     # search-bm25
     sb = sub.add_parser("search-bm25", help="BM25 full-text search")
     sb.add_argument("query")
     sb.add_argument("--top-k", type=int, default=10)
+    sb.add_argument("--since", help="Only papers published on/after this date (YYYY-MM-DD)")
+    sb.add_argument("--until", help="Only papers published on/before this date (YYYY-MM-DD)")
 
     # metadata
     md = sub.add_parser("metadata", help="Get paper metadata")
@@ -66,9 +70,9 @@ def main():
 
     try:
         if args.command == "search":
-            result = client.find_similar(args.query, args.top_k, args.cutoff)
+            result = client.find_similar(args.query, args.top_k, args.cutoff, since=args.since, until=args.until)
         elif args.command == "search-bm25":
-            result = client.find_similar_bm25(args.query, args.top_k)
+            result = client.find_similar_bm25(args.query, args.top_k, since=args.since, until=args.until)
         elif args.command == "metadata":
             result = client.get_paper_metadata(args.doc_id)
         elif args.command == "content":
