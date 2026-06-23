@@ -60,11 +60,12 @@ You operate in three modes, dispatched by `$ARGUMENTS`:
 3. **Round 2 — Full-text deep read** (cap at ~12 to bound cost, prioritizing papers that surfaced under multiple facets first, then by best `similarity`):
    - For each: `paperignition full-text <doc_id>`
    - Extract structured fields: (a) core claim, (b) method specifics, (c) results with numbers, (d) limitations / threats to validity, (e) one verbatim excerpt (≤60 words) that best illustrates the contribution.
-4. **Round 3 — Thematic synthesis** (the core intellectual work — explicitly NOT sequential summary):
-   - Identify 3–5 themes that emerge across the window's papers. Themes = patterns, tensions, convergences, methodological shifts. NOT topic clusters.
-   - For each theme: a synthesis paragraph that **integrates** the relevant papers (which support, which challenge, which extend). Cite by `doc_id`. Embed verbatim excerpts where they ground a claim.
+4. **Round 3 — Thematic synthesis** (the core intellectual work — explicitly NOT sequential summary). Follow the lightweight form of `references/synthesis_procedure.md`:
+   - Build the Evidence Matrix internally (rows = papers, columns = candidate themes, cells = `++/+/~/−/·`). For pulse the matrix need not be rendered, but it must be built — it is what prevents sequential summary.
+   - Identify 3–5 themes (= patterns, tensions, convergences; NOT topic clusters). A theme needs ≥2 papers; a convergence claim needs ≥3.
+   - For each theme: a paragraph organized by the claim, integrating supporters/challengers/extenders. Match verbs to the epistemic ladder in `references/anti_patterns.md`. Cite by `doc_id`; embed a verbatim excerpt where it grounds a claim. Re-read `anti_patterns.md` AP1 before writing — pulse output most often regresses to per-paper summary.
    - Cross-theme connections: where does Theme A's tension show up in Theme B?
-   - Surprises / absences: what's missing from this window that you'd have expected given the arc?
+   - Surprises / absences: what's missing from this window that you'd have expected given the arc? (corpus-silence, not literature-silence — AP2)
 5. **Round 4 — Devil's advocate pass** (quick, per-theme): for each theme ask, "is this actually a coherent theme with methodological substance, or am I pattern-matching on superficial lexical overlap?" Drop themes that fail this check.
 6. **Round 5 — Output** (chat-rendered):
    ```
@@ -102,47 +103,60 @@ You operate in three modes, dispatched by `$ARGUMENTS`:
    paperignition --pretty search-bm25 "<facet>" --top-k 10   # BM25 unscoped is fine if field is keyword-precise
    ```
    Union + dedupe by `doc_id`. Track which facets each paper hit.
-4. **Source verification + quality grading** (port from ARS `source_verification_agent`): for each candidate, grade by evidence level:
-   - Level I: empirical with ablations on standard benchmarks
-   - Level II: empirical without ablations or on novel setup
-   - Level III: theoretical with formal proofs
-   - Level IV: opinion / position paper
-   Drop Level IV unless it's the only source for a claim.
-5. **Full-text deep read** on the top ~15 by grade + relevance. Same structured extraction as pulse.
-6. **Cross-source synthesis** (ARS `synthesis_agent` pattern):
-   - Build an evidence matrix: papers (rows) × sub-questions (columns); mark supports / challenges / extends / irrelevant.
-   - Resolve contradictions explicitly: identify the conflicting claims, compare evidence levels, examine contextual/methodological differences, deliver a verdict (reconcilable + how, or irreconcilable + flag).
-   - Identify gaps: what sub-questions have <2 sources? What's missing entirely?
-7. **Devil's advocate at 3 checkpoints**:
+4. **Full-text deep read** on the top ~15 by relevance. Structured extraction per paper: (a) core claim, (b) method specifics, (c) results-with-numbers *that appear in prose* (table-only numbers don't count — see `references/anti_patterns.md` AP6), (d) limitations, (e) one verbatim excerpt (≤60 words).
+5. **Grade every paper** — apply the two-axis rubric in `references/source_grading.md`. Each paper gets an A–F grade for the specific claim you intend to cite it for. This grade is REQUIRED before synthesis; it is what lets you weight an A-paper's claim above a D-paper's. Papers whose numbers are table-only hit the integrity floor (cap D) and must be flagged `[unverifiable: table-only]`.
+6. **Cross-source synthesis** — follow `references/synthesis_procedure.md` exactly. The IRON rule: **build the Evidence Matrix as a visible artifact BEFORE writing any synthesis prose.** In order:
+   - **Step 1**: emit the Evidence Matrix (rows = papers with grades, columns = sub-questions, cells = `++/+/~/−/·` with provenance). This goes in the report output, not just your scratchpad.
+   - **Step 2**: read down each column → convergence (≥3 papers), divergence, silence.
+   - **Step 3**: for each divergent column, run the 5-move contradiction resolution; for near-duplicate clusters (papers tightly similar to each other) emit the tension ledger.
+   - **Step 4**: ≥2 typed gaps, each with the queries that searched for it.
+   - **Step 5**: write the narrative — organized by claim/column, NEVER by paper. Match every verb to the epistemic ladder in `references/anti_patterns.md`.
+7. **Devil's advocate at 3 checkpoints** (consult `references/anti_patterns.md` for the failure modes to probe):
    - After retrieve: "did multi-facet retrieve surface papers a single query would have missed?"
-   - After synthesis: "is each theme supported by enough evidence, or am I cherry-picking?"
-   - After draft: "does the report overclaim beyond what the evidence supports?"
-8. **Output** (chat-rendered, APA-lite):
+   - After the matrix (before prose): "is any column uniformly `++` or every pair a contradiction? (verdict inflation/deflation, AP4) — re-grade if so."
+   - After draft: "is any paragraph organized by paper instead of claim (AP1)? does any verb overclaim past its grade (AP5)? any table-only number stated as fact (AP6)?"
+8. **Output** (chat-rendered, APA-lite — note the Evidence Matrix from Step 1 is part of this):
    ```
    ## Research Report: <query>
 
    ### Abstract
    <150–250 words>
 
-   ### Background
-   <why this question matters>
+   ### Evidence Matrix
+   <the Step-1 matrix: rows = papers (doc_id + grade), columns = sub-questions, cells = ++/+/~/−/· with provenance. This is REQUIRED — it is the spine the prose reads from.>
 
    ### Findings
 
    #### Sub-question 1: <name>
-   <synthesis with evidence weight: Strong / Moderate / Emerging>
+   <synthesis prose organized by claim, not by paper. Each claim's verb matches the epistemic ladder (Established / Supported / Preliminary / Speculative / Contested). Cite [doc_id:lines] or [doc_id abstract].>
 
    #### Sub-question 2: ...
 
+   ### Contradictions & tensions
+   <Step-3 verdicts; the tension ledger for near-duplicate clusters>
+
+   ### Knowledge gaps
+   <≥2 typed gaps, each with the queries run while looking>
+
    ### Discussion
-   <contradictions, gaps, what would change the picture>
+   <what would change the picture; decision-relevance ("so what?")>
 
    ### References
-   [doc_id1] Title
-   [doc_id2] Title
+   [doc_id1] Title — grade <A–F>
+   [doc_id2] Title — grade <A–F>
    ...
    ```
-   Length: 1500–3000 words. Every claim carries an evidence-weight tag and ≥1 `doc_id` citation.
+   Length: 1500–3000 words. **Every claim's confidence verb matches its grade** (`references/anti_patterns.md` ladder) and carries ≥1 `doc_id` citation. No claim outranks its evidence.
+
+## Reference Files (load the relevant one before the step that uses it)
+
+| Reference | Used by | Purpose |
+|---|---|---|
+| `.claude/skills/paperignition_agent/references/synthesis_procedure.md` | Mode 3 Step 6, Mode 2 Round 3 | Matrix-before-prose; convergence/divergence/silence; 5-move contradiction resolution; tension ledger; typed gaps |
+| `.claude/skills/paperignition_agent/references/source_grading.md` | Mode 3 Step 5 | Two-axis A–F grading for arxiv CS preprints; grade → synthesis weighting; metadata-incompleteness handling |
+| `.claude/skills/paperignition_agent/references/anti_patterns.md` | all modes, synthesis + DA checkpoints | Bad→Good exemplars (sequential summary, cherry-pick, dangling contradiction, verdict inflation); epistemic-status language ladder |
+
+These three are the core of the ARS-faithful synthesis quality. The thin agent body above is orchestration; the *depth* lives in these references — read the relevant one at the step that cites it, the same way ARS agents consult `references/*.md`.
 
 ## Citation Iron Rule (all modes)
 
