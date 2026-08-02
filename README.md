@@ -1,52 +1,68 @@
 # Alchemist
 
-A Claude Code plugin marketplace bundling skills + the backing CLIs that ship from this same repo. From a clean clone alone, a user can install the skills and their CLIs without reaching for any sibling repo.
+Agent skills and their backing CLIs for research workflows. The repository exposes a repo-level Codex skill and keeps the existing Claude Code plugin marketplace.
 
-## Quickstart
+## Codex quickstart
 
 ```bash
-# 1. Install the plugin (registers both skills with Claude Code)
-claude plugin install <github-url-of-Alchemist>
-
-# 2. Install the backing CLIs
+# Install the backing CLIs
 cd Alchemist
-pipx install --editable packages/paperignition-cli
-pipx install --editable packages/paddleocr-parser
+python -m pip install -e packages/paperignition-cli
+python -m pip install -e packages/paddleocr-parser
 
-# 3. Set credentials
+# Configure credentials outside the repository
 export PI_API_KEY=pi_live_...
 export PI_BASE_URL=https://www.paperignition.com
 export PADDLEOCR_API_URL=...
 export PADDLEOCR_ACCESS_TOKEN=...
+
+# Launch Codex from this repository, then invoke the skill
+codex
+# Prompt example: Use $paperignition to find papers related to long-context memory.
+```
+
+Codex discovers repository skills under `.agents/skills/` when launched from the repository or one of its subdirectories.
+
+## Claude Code quickstart
+
+```bash
+# Install the plugin (registers both Claude Code skills)
+claude plugin install <github-url-of-Alchemist>
+
+# Install the same backing CLIs
+python -m pip install -e packages/paperignition-cli
+python -m pip install -e packages/paddleocr-parser
 ```
 
 ## What's inside
 
 | Path | Description |
 |---|---|
-| `.claude/skills/` | Claude Code skill definitions (`paperignition/`, `paddleocr-doc-parsing/`) — installed via the plugin |
-| `.claude-plugin/` | Plugin manifest (`plugin.json`, `marketplace.json`) |
-| `packages/paperignition-cli/` | `paperignition` CLI — httpx-only client for the PaperIgnition API |
-| `packages/paddleocr-parser/` | `paddleocr-parse` CLI — PDF/image parsing via Baidu PaddleOCR |
-| `hermes-skills/` | Portable [agentskills.io](https://agentskills.io)-compatible skill artifacts for the Hermes Agent runtime (installed separately) |
-| `paddleocr-doc-parsing/` | (removed — superseded by `packages/paddleocr-parser/` + `.claude/skills/paddleocr-doc-parsing/`) |
+| `.agents/skills/paperignition/` | Codex-native PaperIgnition search, reading, and digest skill |
+| `.claude/skills/` | Claude Code skill definitions for PaperIgnition and PaddleOCR |
+| `.claude-plugin/` | Claude Code plugin manifest and marketplace metadata |
+| `packages/paperignition-cli/` | `paperignition` CLI for semantic/BM25 search, metadata, OCR text, and digests |
+| `packages/paddleocr-parser/` | `paddleocr-parse` CLI for PDF/image parsing via Baidu PaddleOCR |
 
 ## Skills
 
-### paperignition
+### Codex: paperignition
 
-Search PaperIgnition for similar papers (semantic + BM25) and read the user's daily digest / personalized blog. Triggers when the user asks to find related papers, brainstorm research ideas, or summarize today's digest. See [`.claude/skills/paperignition/SKILL.md`](.claude/skills/paperignition/SKILL.md).
+Search PaperIgnition with semantic or BM25 retrieval, inspect metadata and OCR full text, and read daily digests or personalized blog summaries. See [`.agents/skills/paperignition/SKILL.md`](.agents/skills/paperignition/SKILL.md).
 
-### paddleocr-doc-parsing
+### Claude Code: paperignition
 
-Parse PDFs and images (JPG, PNG, BMP, TIFF) using PaddleOCR. Extract text, tables, formulas, and layout as Markdown. See [`.claude/skills/paddleocr-doc-parsing/SKILL.md`](.claude/skills/paddleocr-doc-parsing/SKILL.md).
+Search PaperIgnition for related papers and read daily digests or personalized blog summaries. See [`.claude/skills/paperignition/SKILL.md`](.claude/skills/paperignition/SKILL.md).
+
+### Claude Code: paddleocr-doc-parsing
+
+Parse PDFs and images using PaddleOCR and return text, tables, formulas, and layout as Markdown. See [`.claude/skills/paddleocr-doc-parsing/SKILL.md`](.claude/skills/paddleocr-doc-parsing/SKILL.md).
 
 ## Development
 
-Each `packages/*` subdir is its own Python package with a `pyproject.toml`. Editable installs via `pipx install --editable packages/<name>` keep the binary on PATH while letting you edit source in place.
+Each `packages/*` directory is a Python package. Editable installs keep the binaries on `PATH` while using the checked-out source.
 
 ```bash
-# Verify a CLI works end-to-end
 paperignition --help
 paperignition --pretty search "graph neural networks" --top-k 3
 paddleocr-parse --help

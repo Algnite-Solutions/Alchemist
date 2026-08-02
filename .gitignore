@@ -17,3 +17,8 @@ venv/
 
 # Claude Code local settings (per-user; contains secrets)
 .claude/settings.local.json
+
+# Local environment files may contain API credentials
+.env
+.env.*
+!.env.example
