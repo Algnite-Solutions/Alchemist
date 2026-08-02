@@ -1,0 +1,4 @@
+interface:
+  display_name: "PaperIgnition"
+  short_description: "Search and read the PaperIgnition research corpus"
+  default_prompt: "Use $paperignition to find related papers in my PaperIgnition corpus."
