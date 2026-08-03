@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PaperIgnition Agent CLI — search papers and read digests via API key."""
+"""PaperIgnition Agent CLI — list, search, and read papers via API key."""
 
 import argparse
 import json
@@ -24,11 +24,33 @@ def main():
     sv.add_argument("query")
     sv.add_argument("--top-k", type=int, default=10)
     sv.add_argument("--cutoff", type=float, default=0.1)
+    sv.add_argument("--from-date", help="Inclusive UTC publication date (YYYY-MM-DD)")
+    sv.add_argument(
+        "--to-date",
+        "--as-of-date",
+        dest="to_date",
+        help="Inclusive UTC publication date upper bound (YYYY-MM-DD)",
+    )
 
     # search-bm25
     sb = sub.add_parser("search-bm25", help="BM25 full-text search")
     sb.add_argument("query")
     sb.add_argument("--top-k", type=int, default=10)
+    sb.add_argument("--from-date", help="Inclusive UTC publication date (YYYY-MM-DD)")
+    sb.add_argument(
+        "--to-date",
+        "--as-of-date",
+        dest="to_date",
+        help="Inclusive UTC publication date upper bound (YYYY-MM-DD)",
+    )
+
+    # daily paper manifest
+    daily = sub.add_parser("daily-list", help="List every ingested paper published on a UTC date")
+    daily.add_argument("date", help="UTC publication date (YYYY-MM-DD)")
+    daily.add_argument("--page-size", type=int, default=100)
+    daily_page = daily.add_mutually_exclusive_group()
+    daily_page.add_argument("--cursor", help="Continue from an opaque pagination cursor")
+    daily_page.add_argument("--all", action="store_true", dest="fetch_all", help="Fetch all pages")
 
     # metadata
     md = sub.add_parser("metadata", help="Get paper metadata")
@@ -66,9 +88,25 @@ def main():
 
     try:
         if args.command == "search":
-            result = client.find_similar(args.query, args.top_k, args.cutoff)
+            result = client.find_similar(
+                args.query,
+                args.top_k,
+                args.cutoff,
+                published_from=args.from_date,
+                published_to=args.to_date,
+            )
         elif args.command == "search-bm25":
-            result = client.find_similar_bm25(args.query, args.top_k)
+            result = client.find_similar_bm25(
+                args.query,
+                args.top_k,
+                published_from=args.from_date,
+                published_to=args.to_date,
+            )
+        elif args.command == "daily-list":
+            if args.fetch_all:
+                result = client.get_all_papers_by_date(args.date, args.page_size)
+            else:
+                result = client.get_papers_by_date(args.date, args.page_size, args.cursor)
         elif args.command == "metadata":
             result = client.get_paper_metadata(args.doc_id)
         elif args.command == "content":
@@ -104,4 +142,7 @@ def main():
             sys.exit(1)
     except httpx.ConnectError:
         print(f"Error: Cannot connect to {args.base_url}", file=sys.stderr)
+        sys.exit(1)
+    except (ValueError, RuntimeError) as e:
+        print(f"Error: {e}", file=sys.stderr)
         sys.exit(1)

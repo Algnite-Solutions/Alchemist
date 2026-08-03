@@ -1,7 +1,7 @@
 [project]
 name = "paperignition-cli"
-version = "1.0.0"
-description = "PaperIgnition agent CLI — search papers and read digests via API key"
+version = "1.1.0"
+description = "PaperIgnition agent CLI — list, search, and read papers via API key"
 requires-python = ">=3.10"
 dependencies = ["httpx>=0.24"]
 
