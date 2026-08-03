@@ -44,18 +44,13 @@ export PI_BASE_URL=https://www.paperignition.com
 
 `--pretty` indents JSON output for display; default emits compact JSON to stdout.
 
-List one page from a publication day, or fetch its complete manifest:
+Fetch the complete manifest for a publication day:
 
 ```bash
 paperignition --pretty daily-list 2026-07-20
-paperignition --pretty daily-list 2026-07-20 --all
 ```
 
-Without `--all`, continue with the returned opaque `next_cursor`:
-
-```bash
-paperignition --pretty daily-list 2026-07-20 --cursor '<next_cursor>'
-```
+The CLI transparently follows backend pagination until every matching paper is retrieved, then verifies the result count against `total`. Explicit page-size and cursor controls are intentionally not exposed; add them later if deep-research workflows need streaming or resumable consumption.
 
 Use date bounds to prevent future papers from leaking into a timeline experiment:
 
@@ -65,7 +60,7 @@ paperignition --pretty search-bm25 "claim evidence" \
   --from-date 2026-07-01 --to-date 2026-07-20
 ```
 
-`daily-list` enumerates the date's complete ingested-paper population when all pages are fetched. Search remains relevance-ranked and limited by `--top-k`; a date filter does not make search exhaustive.
+`daily-list` enumerates the date's complete ingested-paper population. Search remains relevance-ranked and limited by `--top-k`; a date filter does not make search exhaustive.
 
 ## Exit codes
 

@@ -47,10 +47,6 @@ def main():
     # daily paper manifest
     daily = sub.add_parser("daily-list", help="List every ingested paper published on a UTC date")
     daily.add_argument("date", help="UTC publication date (YYYY-MM-DD)")
-    daily.add_argument("--page-size", type=int, default=100)
-    daily_page = daily.add_mutually_exclusive_group()
-    daily_page.add_argument("--cursor", help="Continue from an opaque pagination cursor")
-    daily_page.add_argument("--all", action="store_true", dest="fetch_all", help="Fetch all pages")
 
     # metadata
     md = sub.add_parser("metadata", help="Get paper metadata")
@@ -103,10 +99,7 @@ def main():
                 published_to=args.to_date,
             )
         elif args.command == "daily-list":
-            if args.fetch_all:
-                result = client.get_all_papers_by_date(args.date, args.page_size)
-            else:
-                result = client.get_papers_by_date(args.date, args.page_size, args.cursor)
+            result = client.get_all_papers_by_date(args.date)
         elif args.command == "metadata":
             result = client.get_paper_metadata(args.doc_id)
         elif args.command == "content":

@@ -71,12 +71,11 @@ class PaperIgnitionClient:
         resp.raise_for_status()
         return resp.json()
 
-    def get_papers_by_date(self, published_date: str, limit: int = 100, cursor: str | None = None):
+    def _get_papers_by_date_page(self, published_date: str, cursor: str | None = None):
+        """Fetch one backend page; keep pagination out of the user-facing CLI for now."""
         date.fromisoformat(published_date)
-        if not 1 <= limit <= 100:
-            raise ValueError("page size must be between 1 and 100")
 
-        params = {"published_date": published_date, "limit": limit}
+        params = {"published_date": published_date, "limit": 100}
         if cursor:
             params["cursor"] = cursor
         resp = httpx.get(
@@ -88,16 +87,15 @@ class PaperIgnitionClient:
         resp.raise_for_status()
         return resp.json()
 
-    def get_all_papers_by_date(self, published_date: str, page_size: int = 100):
+    def get_all_papers_by_date(self, published_date: str):
         papers = []
         cursor = None
         seen_cursors = set()
         expected_total = None
         timezone = "UTC"
-        pages_fetched = 0
 
         while True:
-            page = self.get_papers_by_date(published_date, page_size, cursor)
+            page = self._get_papers_by_date_page(published_date, cursor)
             if page.get("date") != published_date:
                 raise RuntimeError("PaperIgnition returned a mismatched publication date")
             if expected_total is None:
@@ -107,7 +105,6 @@ class PaperIgnitionClient:
                 raise RuntimeError("PaperIgnition total changed during pagination")
 
             papers.extend(page.get("papers", []))
-            pages_fetched += 1
             cursor = page.get("next_cursor")
             if cursor is None:
                 break
@@ -122,8 +119,6 @@ class PaperIgnitionClient:
             "timezone": timezone,
             "total": expected_total,
             "papers": papers,
-            "next_cursor": None,
-            "pages_fetched": pages_fetched,
         }
 
     def get_paper_metadata(self, doc_id: str):

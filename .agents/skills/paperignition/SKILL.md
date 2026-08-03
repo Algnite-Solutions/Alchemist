@@ -27,11 +27,7 @@ Use `daily-list` when the task requires the complete set of papers ingested with
 paperignition --pretty daily-list 2026-07-20
 ```
 
-Follow the returned `next_cursor` to fetch another page. Use `--all` only when the complete manifest is required:
-
-```bash
-paperignition --pretty daily-list 2026-07-20 --all
-```
+Treat the result as the complete manifest. The CLI follows backend pagination internally and verifies the final count.
 
 Do not substitute search for daily enumeration. Search is relevance-ranked and limited by `--top-k`, even when a date filter is present.
 

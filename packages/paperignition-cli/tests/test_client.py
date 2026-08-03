@@ -44,14 +44,14 @@ class TestPaperIgnitionClient(unittest.TestCase):
             self.client.find_similar("memory", published_from="2026-07-21", published_to="2026-07-20")
 
     @patch("paperignition_cli.client.httpx.get")
-    def test_daily_list_sends_cursor(self, get):
+    def test_internal_daily_page_sends_cursor(self, get):
         get.return_value = response({"date": "2026-07-20", "total": 0, "papers": [], "next_cursor": None})
 
-        self.client.get_papers_by_date("2026-07-20", limit=25, cursor="next-page")
+        self.client._get_papers_by_date_page("2026-07-20", cursor="next-page")
 
         self.assertEqual(
             get.call_args.kwargs["params"],
-            {"published_date": "2026-07-20", "limit": 25, "cursor": "next-page"},
+            {"published_date": "2026-07-20", "limit": 100, "cursor": "next-page"},
         )
 
     @patch("paperignition_cli.client.httpx.get")
@@ -77,22 +77,21 @@ class TestPaperIgnitionClient(unittest.TestCase):
             ),
         ]
 
-        result = self.client.get_all_papers_by_date("2026-07-20", page_size=2)
+        result = self.client.get_all_papers_by_date("2026-07-20")
 
         self.assertEqual([paper["doc_id"] for paper in result["papers"]], ["a", "b", "c"])
-        self.assertEqual(result["pages_fetched"], 2)
         self.assertEqual(
             get.call_args_list,
             [
                 call(
                     "https://example.test/api/papers/by-date",
-                    params={"published_date": "2026-07-20", "limit": 2},
+                    params={"published_date": "2026-07-20", "limit": 100},
                     headers=self.client._headers,
                     timeout=30.0,
                 ),
                 call(
                     "https://example.test/api/papers/by-date",
-                    params={"published_date": "2026-07-20", "limit": 2, "cursor": "page-2"},
+                    params={"published_date": "2026-07-20", "limit": 100, "cursor": "page-2"},
                     headers=self.client._headers,
                     timeout=30.0,
                 ),

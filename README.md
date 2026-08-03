@@ -64,7 +64,7 @@ Each `packages/*` directory is a Python package. Editable installs keep the bina
 
 ```bash
 paperignition --help
-paperignition --pretty daily-list 2026-07-20 --all
+paperignition --pretty daily-list 2026-07-20
 paperignition --pretty search "graph neural networks" --top-k 3
 paddleocr-parse --help
 paddleocr-parse packages/paddleocr-parser/tests/test_pdf.pdf --format json
