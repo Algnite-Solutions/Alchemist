@@ -1,1 +1,8 @@
 web_search = "disabled"
+
+[sandbox_workspace_write]
+network_access = true
+
+[shell_environment_policy.set]
+NO_PROXY = "localhost,127.0.0.1,::1,paperignition.com,www.paperignition.com"
+no_proxy = "localhost,127.0.0.1,::1,paperignition.com,www.paperignition.com"

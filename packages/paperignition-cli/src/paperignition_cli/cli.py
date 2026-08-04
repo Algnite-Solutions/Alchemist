@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PaperIgnition Agent CLI — search papers and read digests via API key."""
+"""PaperIgnition Agent CLI — list, search, and read papers via API key."""
 
 import argparse
 import json
@@ -24,11 +24,29 @@ def main():
     sv.add_argument("query")
     sv.add_argument("--top-k", type=int, default=10)
     sv.add_argument("--cutoff", type=float, default=0.1)
+    sv.add_argument("--from-date", help="Inclusive UTC publication date (YYYY-MM-DD)")
+    sv.add_argument(
+        "--to-date",
+        "--as-of-date",
+        dest="to_date",
+        help="Inclusive UTC publication date upper bound (YYYY-MM-DD)",
+    )
 
     # search-bm25
     sb = sub.add_parser("search-bm25", help="BM25 full-text search")
     sb.add_argument("query")
     sb.add_argument("--top-k", type=int, default=10)
+    sb.add_argument("--from-date", help="Inclusive UTC publication date (YYYY-MM-DD)")
+    sb.add_argument(
+        "--to-date",
+        "--as-of-date",
+        dest="to_date",
+        help="Inclusive UTC publication date upper bound (YYYY-MM-DD)",
+    )
+
+    # daily paper manifest
+    daily = sub.add_parser("daily-list", help="List every ingested paper published on a UTC date")
+    daily.add_argument("date", help="UTC publication date (YYYY-MM-DD)")
 
     # metadata
     md = sub.add_parser("metadata", help="Get paper metadata")
@@ -66,9 +84,22 @@ def main():
 
     try:
         if args.command == "search":
-            result = client.find_similar(args.query, args.top_k, args.cutoff)
+            result = client.find_similar(
+                args.query,
+                args.top_k,
+                args.cutoff,
+                published_from=args.from_date,
+                published_to=args.to_date,
+            )
         elif args.command == "search-bm25":
-            result = client.find_similar_bm25(args.query, args.top_k)
+            result = client.find_similar_bm25(
+                args.query,
+                args.top_k,
+                published_from=args.from_date,
+                published_to=args.to_date,
+            )
+        elif args.command == "daily-list":
+            result = client.get_all_papers_by_date(args.date)
         elif args.command == "metadata":
             result = client.get_paper_metadata(args.doc_id)
         elif args.command == "content":
@@ -102,6 +133,11 @@ def main():
         else:
             print(f"Error: {e.response.status_code} — {e.response.text}", file=sys.stderr)
             sys.exit(1)
-    except httpx.ConnectError:
-        print(f"Error: Cannot connect to {args.base_url}", file=sys.stderr)
+    except httpx.TransportError as e:
+        print(f"Error: Network request failed after retries: {e}", file=sys.stderr)
         sys.exit(1)
+    except (ValueError, RuntimeError) as e:
+        print(f"Error: {e}", file=sys.stderr)
+        sys.exit(1)
+    finally:
+        client.close()

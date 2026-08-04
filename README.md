@@ -38,17 +38,17 @@ python -m pip install -e packages/paddleocr-parser
 
 | Path | Description |
 |---|---|
-| `.agents/skills/paperignition/` | Codex-native PaperIgnition search, reading, and digest skill |
+| `.agents/skills/paperignition/` | Codex-native PaperIgnition daily listing, search, reading, and digest skill |
 | `.claude/skills/` | Claude Code skill definitions for PaperIgnition and PaddleOCR |
 | `.claude-plugin/` | Claude Code plugin manifest and marketplace metadata |
-| `packages/paperignition-cli/` | `paperignition` CLI for semantic/BM25 search, metadata, OCR text, and digests |
+| `packages/paperignition-cli/` | `paperignition` CLI for publication-day listing, semantic/BM25 search, metadata, OCR text, and digests |
 | `packages/paddleocr-parser/` | `paddleocr-parse` CLI for PDF/image parsing via Baidu PaddleOCR |
 
 ## Skills
 
 ### Codex: paperignition
 
-Search PaperIgnition with semantic or BM25 retrieval, inspect metadata and OCR full text, and read daily digests or personalized blog summaries. See [`.agents/skills/paperignition/SKILL.md`](.agents/skills/paperignition/SKILL.md).
+List all papers for a publication day, search PaperIgnition with time-bounded semantic or BM25 retrieval, inspect metadata, PDFs, and OCR full text, and read daily digests or personalized blog summaries. See [`.agents/skills/paperignition/SKILL.md`](.agents/skills/paperignition/SKILL.md).
 
 ### Claude Code: paperignition
 
@@ -64,6 +64,7 @@ Each `packages/*` directory is a Python package. Editable installs keep the bina
 
 ```bash
 paperignition --help
+paperignition --pretty daily-list 2026-07-20
 paperignition --pretty search "graph neural networks" --top-k 3
 paddleocr-parse --help
 paddleocr-parse packages/paddleocr-parser/tests/test_pdf.pdf --format json
