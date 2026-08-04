@@ -133,9 +133,11 @@ def main():
         else:
             print(f"Error: {e.response.status_code} — {e.response.text}", file=sys.stderr)
             sys.exit(1)
-    except httpx.ConnectError:
-        print(f"Error: Cannot connect to {args.base_url}", file=sys.stderr)
+    except httpx.TransportError as e:
+        print(f"Error: Network request failed after retries: {e}", file=sys.stderr)
         sys.exit(1)
     except (ValueError, RuntimeError) as e:
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(1)
+    finally:
+        client.close()

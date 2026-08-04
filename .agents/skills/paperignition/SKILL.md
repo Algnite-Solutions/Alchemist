@@ -1,6 +1,6 @@
 ---
 name: paperignition
-description: List, search, and read the user's PaperIgnition research corpus. Use when Codex should enumerate all ingested papers for a publication date, run time-bounded semantic or BM25 retrieval, inspect paper metadata, PDF URLs, or OCR full text, ground research ideas in retrieved evidence, or read PaperIgnition digest recommendations and personalized blog summaries.
+description: List, search, and read the user's PaperIgnition research corpus. Use when Codex should enumerate all ingested papers for a publication date, run time-bounded semantic or BM25 retrieval, inspect paper metadata or selected original PDF pages, use optional OCR text, ground research ideas in retrieved evidence, or read PaperIgnition digest recommendations and personalized blog summaries.
 ---
 
 # PaperIgnition
@@ -64,13 +64,15 @@ Fetch metadata before making claims about a paper:
 paperignition --pretty metadata <doc_id>
 ```
 
-Read indexed OCR text when the user needs details beyond the abstract:
+When the user's question requires evidence from a particular paper beyond its metadata or abstract, select that paper for original-source inspection. Use its `pdf_url` with Codex's PDF reading capability, locate the sections most likely to answer the question, and render and inspect only the relevant pages first. Expand to additional pages only when the evidence remains incomplete. Preserve the paper identifier, publication date, PDF URL, and relevant page, section, figure, or table reference.
+
+Use indexed OCR text, when available, as an optional aid for locating terms or sections:
 
 ```bash
 paperignition full-text <doc_id>
 ```
 
-Treat `full-text` as optional text-chunk evidence. When metadata or a daily-list item provides `pdf_url`, use Codex's PDF reading capability to inspect original pages, figures, and tables when visual evidence affects the conclusion. Preserve the paper identifier, publication date, PDF URL, and relevant page or figure reference. Do not infer table values, figure details, or bibliography entries from OCR when the source does not expose them.
+Do not assume every paper has `full-text`, load entire papers when a few pages suffice, or treat OCR as a substitute for the original page when layout, equations, figures, tables, or bibliography entries affect the conclusion.
 
 ## Read a digest
 
@@ -91,7 +93,7 @@ Use `content <paper_id>` only when the user explicitly wants the generated blog 
 ## Handle output
 
 - Default CLI output is compact JSON; use `--pretty` when displaying or inspecting JSON.
-- Cite the returned `doc_id` for search, metadata, and full-text claims.
+- Cite the returned `doc_id` for search, metadata, PDF-page, and full-text claims.
 - Preserve publication dates and `pdf_url` values in timeline or multimodal evidence records.
 - Distinguish abstract/metadata evidence from OCR full-text evidence.
 - Distinguish “not found in PaperIgnition” from “not present in the literature.”
@@ -99,11 +101,13 @@ Use `content <paper_id>` only when the user explicitly wants the generated blog 
 
 ## Handle failures
 
+The CLI automatically retries transient transport errors and HTTP 429/500/502/503/504 responses up to three attempts. For `daily-list`, a page retry keeps the same internal cursor.
+
 | Exit code | Meaning | Action |
 |---|---|---|
 | 2 | Missing API key | Ask the user to set `PI_API_KEY` outside the transcript. |
 | 3 | Unauthorized | Ask the user to revoke or recreate the key. |
-| 4 | Rate limited | Respect `Retry-After` and retry once. |
-| 5 | Server error | Retry once, then report the affected endpoint or retrieval method. |
+| 4 | Rate limited after automatic retries | Respect `Retry-After`, then retry the command once. |
+| 5 | Server error after automatic retries | Report the affected endpoint or retrieval method. |
 
 If access fails, stop rather than fabricating corpus results.

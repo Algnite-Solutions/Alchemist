@@ -1,15 +1,76 @@
+import random
+import time
 from datetime import date
 
 import httpx
 
 
 class PaperIgnitionClient:
-    def __init__(self, base_url: str, api_key: str):
+    _RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}
+    _MAX_RETRY_AFTER_SECONDS = 30.0
+
+    def __init__(
+        self,
+        base_url: str,
+        api_key: str,
+        *,
+        max_attempts: int = 3,
+        backoff_base: float = 0.5,
+    ):
+        if max_attempts < 1:
+            raise ValueError("max_attempts must be at least 1")
         self._base_url = base_url.rstrip("/")
         self._headers = {
             "Content-Type": "application/json",
             "X-API-Key": api_key,
         }
+        self._max_attempts = max_attempts
+        self._backoff_base = backoff_base
+        self._client = httpx.Client(headers=self._headers)
+
+    def close(self):
+        self._client.close()
+
+    def _retry_delay(self, attempt: int, response: httpx.Response | None = None) -> float | None:
+        if response is not None and response.status_code == 429:
+            retry_after = response.headers.get("Retry-After")
+            if retry_after:
+                try:
+                    delay = float(retry_after)
+                except ValueError:
+                    delay = None
+                if delay is not None:
+                    if delay > self._MAX_RETRY_AFTER_SECONDS:
+                        return None
+                    return max(0.0, delay)
+
+        delay = self._backoff_base * (2 ** (attempt - 1))
+        return delay + random.uniform(0, delay * 0.25)
+
+    def _request(self, method: str, path: str, *, timeout: float, **kwargs) -> httpx.Response:
+        url = f"{self._base_url}{path}"
+        for attempt in range(1, self._max_attempts + 1):
+            response = None
+            try:
+                response = self._client.request(method, url, timeout=timeout, **kwargs)
+            except httpx.TransportError:
+                if attempt == self._max_attempts:
+                    raise
+            else:
+                if response.status_code not in self._RETRYABLE_STATUS_CODES:
+                    response.raise_for_status()
+                    return response
+                if attempt == self._max_attempts:
+                    response.raise_for_status()
+
+            delay = self._retry_delay(attempt, response)
+            if delay is None:
+                response.raise_for_status()
+            if response is not None:
+                response.close()
+            time.sleep(delay)
+
+        raise RuntimeError("request retry loop exited unexpectedly")
 
     @staticmethod
     def _published_date_filters(published_from: str | None, published_to: str | None):
@@ -42,13 +103,12 @@ class PaperIgnitionClient:
         filters = self._published_date_filters(published_from, published_to)
         if filters is not None:
             payload["filters"] = filters
-        resp = httpx.post(
-            f"{self._base_url}/api/papers/find_similar",
+        resp = self._request(
+            "POST",
+            "/api/papers/find_similar",
             json=payload,
-            headers=self._headers,
             timeout=30.0,
         )
-        resp.raise_for_status()
         return resp.json()
 
     def find_similar_bm25(
@@ -62,13 +122,12 @@ class PaperIgnitionClient:
         filters = self._published_date_filters(published_from, published_to)
         if filters is not None:
             payload["filters"] = filters
-        resp = httpx.post(
-            f"{self._base_url}/api/papers/find_similar_bm25",
+        resp = self._request(
+            "POST",
+            "/api/papers/find_similar_bm25",
             json=payload,
-            headers=self._headers,
             timeout=30.0,
         )
-        resp.raise_for_status()
         return resp.json()
 
     def _get_papers_by_date_page(self, published_date: str, cursor: str | None = None):
@@ -78,13 +137,12 @@ class PaperIgnitionClient:
         params = {"published_date": published_date, "limit": 100}
         if cursor:
             params["cursor"] = cursor
-        resp = httpx.get(
-            f"{self._base_url}/api/papers/by-date",
+        resp = self._request(
+            "GET",
+            "/api/papers/by-date",
             params=params,
-            headers=self._headers,
             timeout=30.0,
         )
-        resp.raise_for_status()
         return resp.json()
 
     def get_all_papers_by_date(self, published_date: str):
@@ -122,47 +180,42 @@ class PaperIgnitionClient:
         }
 
     def get_paper_metadata(self, doc_id: str):
-        resp = httpx.get(
-            f"{self._base_url}/api/papers/metadata/{doc_id}",
-            headers=self._headers,
+        resp = self._request(
+            "GET",
+            f"/api/papers/metadata/{doc_id}",
             timeout=15.0,
         )
-        resp.raise_for_status()
         return resp.json()
 
     def get_paper_content(self, paper_id: str):
-        resp = httpx.get(
-            f"{self._base_url}/api/papers/content/{paper_id}",
-            headers=self._headers,
+        resp = self._request(
+            "GET",
+            f"/api/papers/content/{paper_id}",
             timeout=15.0,
         )
-        resp.raise_for_status()
         return resp.text
 
     def get_paper_full_text(self, doc_id: str):
-        resp = httpx.get(
-            f"{self._base_url}/api/papers/full_text/{doc_id}",
-            headers=self._headers,
+        resp = self._request(
+            "GET",
+            f"/api/papers/full_text/{doc_id}",
             timeout=30.0,
         )
-        resp.raise_for_status()
         return resp.text
 
     def get_recommendations(self, username: str, limit: int = 50):
-        resp = httpx.get(
-            f"{self._base_url}/api/digests/recommendations/{username}",
+        resp = self._request(
+            "GET",
+            f"/api/digests/recommendations/{username}",
             params={"limit": limit},
-            headers=self._headers,
             timeout=15.0,
         )
-        resp.raise_for_status()
         return resp.json()
 
     def get_blog_content(self, paper_id: str, username: str):
-        resp = httpx.get(
-            f"{self._base_url}/api/digests/blog_content/{paper_id}/{username}",
-            headers=self._headers,
+        resp = self._request(
+            "GET",
+            f"/api/digests/blog_content/{paper_id}/{username}",
             timeout=15.0,
         )
-        resp.raise_for_status()
         return resp.text

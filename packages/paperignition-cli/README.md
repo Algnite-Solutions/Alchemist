@@ -62,6 +62,8 @@ paperignition --pretty search-bm25 "claim evidence" \
 
 `daily-list` enumerates the date's complete ingested-paper population. Search remains relevance-ranked and limited by `--top-k`; a date filter does not make search exhaustive.
 
+The CLI reuses one HTTP connection pool and retries transient transport failures plus HTTP 429/500/502/503/504 responses up to three attempts. It uses exponential backoff with jitter and honors numeric `Retry-After` values up to 30 seconds; longer waits are reported immediately so automated runs do not stall indefinitely. A failed `daily-list` page is retried with the same internal cursor.
+
 ## Exit codes
 
 | Code | Meaning |
